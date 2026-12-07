@@ -7,6 +7,7 @@ import { X, Upload, Loader2, FolderPlus, Edit3 } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { prepareImageForUpload } from "@/lib/image-upload";
 import CollectionProductManager from "./CollectionProductManager";
+import ImageCropInput from "./shared/ImageCropInput";
 
 interface Collection {
   _id?: string;
@@ -71,8 +72,7 @@ export default function CollectionForm({ editing, onSuccess }: Props) {
   };
 
   // Image Upload Handler
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  async function handleImageUpload(file: File) {
     if (!file) return;
 
     setUploading(true);
@@ -104,9 +104,9 @@ export default function CollectionForm({ editing, onSuccess }: Props) {
     } catch (error) {
       console.error(error);
       alert(error instanceof Error ? error.message : "Image upload failed.");
+      throw error;
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   }
 
@@ -283,7 +283,8 @@ export default function CollectionForm({ editing, onSuccess }: Props) {
           </label>
 
           {!form.image ? (
-            <label className={`flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 hover:bg-slate-50 hover:border-[var(--brand-primary)] transition-all cursor-pointer group ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
+            <ImageCropInput aspectRatio="landscape169" disabled={uploading} onApply={handleImageUpload}>
+            <div className={`flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 hover:bg-slate-50 hover:border-[var(--brand-primary)] transition-all group ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
               {uploading ? (
                 <div className="flex flex-col items-center gap-2">
                   <Loader2 className="h-6 w-6 text-[var(--brand-primary)] animate-spin" />
@@ -296,15 +297,8 @@ export default function CollectionForm({ editing, onSuccess }: Props) {
                   <p className="text-xs text-slate-400">Optimal aspect ratio 16:9 (Max 4 MB)</p>
                 </div>
               )}
-              <input
-                hidden
-                type="file"
-                name="image-uploader"
-                accept="image/*"
-                onChange={handleImageUpload}
-                disabled={uploading}
-              />
-            </label>
+            </div>
+            </ImageCropInput>
           ) : (
             <div className="relative h-64 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900 group">
               <Image

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { prepareImageForUpload } from "@/lib/image-upload";
+import ImageCropInput from "../shared/ImageCropInput";
 
 export interface Banner {
   _id?: string;
@@ -78,10 +79,7 @@ export default function BannerForm({
     }));
   }
 
-  async function handleImageUpload(
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = e.target.files?.[0];
+  async function handleImageUpload(file: File) {
     if (!file) return;
 
     setUploading(true);
@@ -109,9 +107,9 @@ export default function BannerForm({
     } catch (err) {
       console.error("Image uploading context error:", err);
       alert(err instanceof Error ? err.message : "Image upload failed.");
+      throw err;
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   }
 
@@ -287,8 +285,12 @@ export default function BannerForm({
           </label>
 
           {!form.image ? (
-            <label
-              className={`flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition hover:border-primary ${
+            <ImageCropInput
+              aspectRatio="landscape169"
+              onApply={handleImageUpload}
+            >
+            <div
+              className={`flex h-48 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition hover:border-primary ${
                 uploading ? "pointer-events-none opacity-60" : ""
               }`}
             >
@@ -304,13 +306,8 @@ export default function BannerForm({
                   <p className="text-xs text-slate-400 mt-0.5">Recommended 1920 × 900 px</p>
                 </>
               )}
-              <input
-                hidden
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-              />
-            </label>
+            </div>
+            </ImageCropInput>
           ) : (
             <div className="relative h-60 overflow-hidden rounded-xl border border-slate-200 shadow-inner">
               <Image

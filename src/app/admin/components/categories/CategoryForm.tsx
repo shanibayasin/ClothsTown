@@ -5,6 +5,7 @@ import Image from "next/image";
 import slugify from "slugify";
 import { adminFetch } from "@/lib/admin-fetch";
 import { prepareImageForUpload } from "@/lib/image-upload";
+import ImageCropInput from "../shared/ImageCropInput";
 
 interface Category {
   _id: string;
@@ -89,12 +90,7 @@ export default function CategoryForm({
     };
   }, []);
 
-  async function uploadImage(
-    e: React.ChangeEvent<HTMLInputElement>,
-    field: "image" | "bannerImage"
-  ) {
-    const file = e.target.files?.[0];
-
+  async function uploadImage(file: File, field: "image" | "bannerImage") {
     if (!file) return;
 
     setUploading(true);
@@ -125,9 +121,9 @@ export default function CategoryForm({
     } catch (error) {
       console.error(`Category ${field} upload failed:`, error);
       alert(error instanceof Error ? error.message : "Image upload failed.");
+      throw error;
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   }
 
@@ -303,12 +299,15 @@ export default function CategoryForm({
             Category Image
           </label>
 
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(event) => void uploadImage(event, "image")}
-            className="block w-full rounded-lg border border-gray-300 p-2 text-sm"
-          />
+          <ImageCropInput
+            aspectRatio="square"
+            disabled={uploading}
+            onApply={(file) => uploadImage(file, "image")}
+          >
+            <div className="block w-full rounded-lg border border-gray-300 p-2 text-sm">
+              Choose category image
+            </div>
+          </ImageCropInput>
 
           {uploading && (
             <p className="mt-2 text-sm text-blue-600">
@@ -349,13 +348,15 @@ export default function CategoryForm({
             <label className="mb-2 block text-sm font-semibold" htmlFor="category-banner-upload">
               Banner image
             </label>
-            <input
-              id="category-banner-upload"
-              type="file"
-              accept="image/*"
-              onChange={(event) => void uploadImage(event, "bannerImage")}
-              className="block w-full rounded-lg border border-gray-300 p-2 text-sm"
-            />
+            <ImageCropInput
+              aspectRatio="landscape169"
+              disabled={uploading}
+              onApply={(file) => uploadImage(file, "bannerImage")}
+            >
+              <div className="block w-full rounded-lg border border-gray-300 p-2 text-sm">
+                Choose banner image
+              </div>
+            </ImageCropInput>
             {uploading && (
               <p className="mt-2 text-sm text-blue-600">Uploading image...</p>
             )}

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { prepareImageForUpload } from "@/lib/image-upload";
+import ImageCropInput from "../shared/ImageCropInput";
 import {
   createProductSlug,
   getCanonicalProductFields,
@@ -318,61 +319,50 @@ export default function ProductForm({
     });
   };
 
-  async function uploadImages(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const selectedFiles = Array.from(files);
+  function validateSelectedImages(selectedFiles: File[]) {
     const availableSlots = Math.max(0, 20 - form.images.length);
     if (selectedFiles.length > availableSlots) {
       setMessage({
         type: "error",
         text: `A product can have at most 20 images. You can add ${availableSlots} more.`,
       });
-      e.target.value = "";
-      return;
+      return false;
     }
+    return true;
+  }
 
+  async function uploadImage(file: File) {
     setUploading(true);
     setMessage(null);
-    const uploaded: string[] = [];
-
     try {
-      for (const file of selectedFiles) {
-        try {
-          const formData = new FormData();
-          formData.append("file", await prepareImageForUpload(file));
+      const formData = new FormData();
+      formData.append("file", await prepareImageForUpload(file));
 
-          const res = await adminFetch("/api/upload", {
-            method: "POST",
-            body: formData,
-          });
+      const res = await adminFetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
 
-          const data = await res.json();
-          if (!res.ok) {
-            throw new Error(data.error || data.message || `Upload failed (${res.status}).`);
-          }
-          if (typeof data.url !== "string" || !data.url.trim()) {
-            throw new Error("The upload service did not return an image URL.");
-          }
-          uploaded.push(data.url);
-        } catch (error) {
-          console.error(error);
-          alert(
-            `${file.name}: ${
-              error instanceof Error ? error.message : "Image upload failed."
-            }`
-          );
-        }
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || data.message || `Upload failed (${res.status}).`);
       }
-
+      if (typeof data.url !== "string" || !data.url.trim()) {
+        throw new Error("The upload service did not return an image URL.");
+      }
       setForm((prev) => ({
         ...prev,
-        images: [...prev.images, ...uploaded],
+        images: [...prev.images, data.url],
       }));
+    } catch (error) {
+      console.error("Product image upload failed:", error);
+      setMessage({
+        type: "error",
+        text: error instanceof Error ? error.message : "Image upload failed.",
+      });
+      throw error;
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   }
 
@@ -887,23 +877,21 @@ export default function ProductForm({
             <p className="mt-0.5 text-[11px] text-slate-500">Upload clear product photos; the first image is the primary image</p>
             </div>
           </div>
-          <label
-            htmlFor="images"
-            className={`flex h-24 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-[#faf9f7] px-3 text-center transition hover:border-[#8a7966] hover:bg-[#f7f4f0] sm:h-28 ${uploading ? "pointer-events-none opacity-60" : ""}`}
+          <ImageCropInput
+            aspectRatio="square"
+            multiple
+            disabled={saving || uploading}
+            onApply={uploadImage}
+            onFilesSelected={validateSelectedImages}
+          >
+          <div
+            className={`flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-[#faf9f7] px-3 text-center transition hover:border-[#8a7966] hover:bg-[#f7f4f0] sm:h-28 ${uploading ? "pointer-events-none opacity-60" : ""}`}
           >
             <UploadCloud size={18} className="mb-1.5 text-[#655b50]" aria-hidden="true" />
             <h4 className="text-[11px] font-semibold text-[#24211e]">{uploading ? "Uploading images..." : "Upload product images"}</h4>
             <p className="mt-0.5 text-[10px] text-slate-500">JPG, PNG, GIF, or WEBP · Max 4 MB each</p>
-          </label>
-          <input
-            id="images"
-            hidden
-            multiple
-            type="file"
-            accept="image/*"
-            onChange={uploadImages}
-            disabled={saving || uploading}
-          />
+          </div>
+          </ImageCropInput>
 
           {uploading && (
             <div className="rounded-xl bg-section px-4 py-3 text-sm font-medium text-primary">

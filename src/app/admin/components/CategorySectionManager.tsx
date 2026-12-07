@@ -5,9 +5,9 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, UploadCloud } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
-import { prepareImageForUpload } from "@/lib/image-upload";
 import ProductForm from "./products/ProductForm";
 import ProductTable, { type AdminProduct } from "./products/ProductTable";
+import ImageCropInput from "./shared/ImageCropInput";
 
 interface Category {
   _id: string;
@@ -287,7 +287,7 @@ export default function CategorySectionManager({
     }
   }
 
-  async function uploadSectionBanner(file: File | undefined) {
+  async function uploadSectionBanner(file: File) {
     if (!file) return;
 
     setUploadingBanner(true);
@@ -297,7 +297,7 @@ export default function CategorySectionManager({
 
     try {
       const formData = new FormData();
-      formData.append("file", await prepareImageForUpload(file));
+      formData.append("file", file);
 
       const response = await adminFetch("/api/upload", {
         method: "POST",
@@ -317,6 +317,7 @@ export default function CategorySectionManager({
           ? uploadError.message
           : "Banner upload failed."
       );
+      throw uploadError;
     } finally {
       setUploadingBanner(false);
     }
@@ -358,7 +359,7 @@ export default function CategorySectionManager({
     }
   }
 
-  async function uploadSectionTile(file: File | undefined, index: number) {
+  async function uploadSectionTile(file: File, index: number) {
     if (!file) return;
 
     setUploadingTile(index);
@@ -366,7 +367,7 @@ export default function CategorySectionManager({
 
     try {
       const formData = new FormData();
-      formData.append("file", await prepareImageForUpload(file));
+      formData.append("file", file);
 
       const response = await adminFetch("/api/upload", {
         method: "POST",
@@ -390,6 +391,7 @@ export default function CategorySectionManager({
           ? uploadError.message
           : "Image upload failed."
       );
+      throw uploadError;
     } finally {
       setUploadingTile(null);
     }
@@ -625,7 +627,8 @@ export default function CategorySectionManager({
                 </p>
               </div>
               <div className="flex flex-col justify-center gap-3">
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-600 transition-colors duration-200 hover:border-secondary hover:bg-slate-50">
+                <ImageCropInput aspectRatio="landscape169" disabled={uploadingBanner || savingBanner} onApply={uploadSectionBanner}>
+                <div className="flex min-h-12 items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-600 transition-colors duration-200 hover:border-secondary hover:bg-slate-50">
                   <UploadCloud size={18} className="shrink-0 text-secondary" />
                   <span className="min-w-0 flex-1 truncate">
                     {uploadingBanner
@@ -634,17 +637,8 @@ export default function CategorySectionManager({
                         ? "Choose a different banner image"
                         : "Choose a banner image"}
                   </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingBanner || savingBanner}
-                    onChange={(event) => {
-                      void uploadSectionBanner(event.target.files?.[0]);
-                      event.target.value = "";
-                    }}
-                    className="sr-only"
-                  />
-                </label>
+                </div>
+                </ImageCropInput>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -833,23 +827,16 @@ export default function CategorySectionManager({
                       />
                     </label>
                     <div className="flex items-center justify-center gap-2 sm:flex-col">
-                      <label className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-slate-200 px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
+                      <ImageCropInput
+                        aspectRatio="square"
+                        disabled={savingTiles || uploadingTile !== null}
+                        onApply={(file) => uploadSectionTile(file, index)}
+                      >
+                      <div className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
                         <UploadCloud size={14} aria-hidden="true" />
                         {uploadingTile === index ? "Uploading..." : "Image"}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          disabled={savingTiles || uploadingTile !== null}
-                          onChange={(event) => {
-                            void uploadSectionTile(
-                              event.target.files?.[0],
-                              index
-                            );
-                            event.target.value = "";
-                          }}
-                          className="sr-only"
-                        />
-                      </label>
+                      </div>
+                      </ImageCropInput>
                       <button
                         type="button"
                         aria-label={`Remove ${tile.title || "category"} tile`}
