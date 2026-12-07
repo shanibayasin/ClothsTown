@@ -10,16 +10,18 @@ export default function WebsiteLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const currentYear = new Date().getFullYear();
+
   return (
     <CartProvider>
       <WishlistProvider>
         <ScrollToTop />
         <AnnouncementBar />
-        <Navbar />
+        <Navbar currentYear={currentYear} />
 
         {children}
 
-        <Footer />
+        <Footer currentYear={currentYear} />
       </WishlistProvider>
     </CartProvider>
   );

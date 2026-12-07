@@ -20,10 +20,13 @@ export async function GET() {
 
     return NextResponse.json(products.map(normalizeProductAliases));
   } catch (error) {
-    console.error(error);
+    console.error("GET /api/products/featured failed:", error);
 
-    return NextResponse.json([], {
-      status: 500,
-    });
+    return NextResponse.json(
+      { message: "Failed to fetch featured products." },
+      {
+        status: 500,
+      }
+    );
   }
 }

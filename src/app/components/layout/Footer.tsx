@@ -95,7 +95,7 @@ function FooterLinkGroup({
   );
 }
 
-export default function Footer() {
+export default function Footer({ currentYear }: { currentYear: number }) {
   const [newsletterMessage, setNewsletterMessage] = useState("");
 
   function handleNewsletterSubmit(event: FormEvent<HTMLFormElement>) {
@@ -202,7 +202,7 @@ export default function Footer() {
 
         <div className="mt-7 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-5 text-[10px] leading-relaxed text-[#f8f5ef]/70 sm:flex-row sm:text-[11px]">
           <p className="text-center sm:text-left">
-            © {new Date().getFullYear()} CLOTHESTOWN. All rights reserved. Style
+            © {currentYear} CLOTHESTOWN. All rights reserved. Style
             Lives Here.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">

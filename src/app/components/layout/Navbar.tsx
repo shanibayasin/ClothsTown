@@ -59,7 +59,7 @@ type MegaMenuGroup = {
   links: MegaMenuLink[];
 };
 
-export default function Navbar() {
+export default function Navbar({ currentYear }: { currentYear: number }) {
   const pathname = usePathname() || "";
   const isAccountPage = pathname === "/login" || pathname === "/register";
   
@@ -75,8 +75,6 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const currentYear = new Date().getFullYear();
-  
   const [collections, setCollections] = useState<Collection[]>([]);
   const [departmentCategories, setDepartmentCategories] = useState<
     Record<string, DepartmentCategory[]>

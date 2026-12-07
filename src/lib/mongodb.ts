@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
 
+const mongooseGlobal = globalThis as typeof globalThis & {
+  __clothestownMongooseConnectionPromise?: Promise<void>;
+};
+
 export async function connectDB() {
   const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
 
@@ -7,26 +11,33 @@ export async function connectDB() {
     throw new Error("Please define MONGODB_URI or MONGO_URI in your environment.");
   }
 
-  if (mongoose.connection.readyState >= 1) {
-    return;
-  }
+  if (mongoose.connection.readyState === 1) return;
 
-  await mongoose.connect(MONGODB_URI);
+  const pendingConnection =
+    mongooseGlobal.__clothestownMongooseConnectionPromise ??
+    (mongooseGlobal.__clothestownMongooseConnectionPromise = (
+      mongoose.connection.readyState === 2
+        ? mongoose.connection.asPromise()
+        : mongoose.connect(MONGODB_URI)
+    )
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        mongooseGlobal.__clothestownMongooseConnectionPromise = undefined;
+        throw error;
+      }));
+
+  try {
+    await pendingConnection;
+  } finally {
+    if (mongooseGlobal.__clothestownMongooseConnectionPromise === pendingConnection) {
+      mongooseGlobal.__clothestownMongooseConnectionPromise = undefined;
+    }
+  }
 }
 
 export async function isMongoAvailable() {
   try {
-    const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
-
-    if (!MONGODB_URI) {
-      return false;
-    }
-
-    if (mongoose.connection.readyState >= 1) {
-      return true;
-    }
-
-    await mongoose.connect(MONGODB_URI);
+    await connectDB();
     return true;
   } catch {
     return false;
