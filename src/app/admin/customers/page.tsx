@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, Users } from "lucide-react";
 
 interface CustomerOrder {
-  customerName: string;
-  email: string;
-  phone: string;
-  city: string;
-  total: number;
-  status: string;
+  customerName?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  total?: number;
+  totalAmount?: number;
+  status?: string;
   createdAt: string;
 }
 
@@ -69,25 +71,27 @@ export default function CustomersPage() {
       const key = email || phone;
       if (!key) continue;
 
+      const customerName = order.customerName || order.name || "—";
       const customer = grouped.get(key) ?? {
         key,
-        customerName: order.customerName,
-        email: order.email,
-        phone: order.phone,
-        city: order.city,
+        customerName,
+        email: order.email || "",
+        phone,
+        city: order.city || "",
         orderCount: 0,
         totalSpent: 0,
         lastOrderAt: order.createdAt,
       };
       customer.orderCount += 1;
-      if (order.status.toLowerCase() !== "cancelled") {
-        customer.totalSpent += Number.isFinite(order.total) ? order.total : 0;
+      if ((order.status ?? "").toLowerCase() !== "cancelled") {
+        const orderTotal = order.total ?? order.totalAmount ?? 0;
+        customer.totalSpent += Number.isFinite(orderTotal) ? orderTotal : 0;
       }
       if (new Date(order.createdAt).getTime() > new Date(customer.lastOrderAt).getTime()) {
         customer.lastOrderAt = order.createdAt;
-        customer.customerName = order.customerName;
-        customer.phone = order.phone;
-        customer.city = order.city;
+        customer.customerName = customerName;
+        customer.phone = phone;
+        customer.city = order.city || "";
       }
       grouped.set(key, customer);
     }

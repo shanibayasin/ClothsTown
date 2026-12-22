@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+const CLOTHSTOWN_DATABASE_NAME = "clothestown";
+
 const mongooseGlobal = globalThis as typeof globalThis & {
   __clothestownMongooseConnectionPromise?: Promise<void>;
 };
@@ -11,14 +13,19 @@ export async function connectDB() {
     throw new Error("Please define MONGODB_URI or MONGO_URI in your environment.");
   }
 
-  if (mongoose.connection.readyState === 1) return;
+  if (mongoose.connection.readyState === 1) {
+    if (mongoose.connection.db?.databaseName !== CLOTHSTOWN_DATABASE_NAME) {
+      throw new Error(`MongoDB connection must use the "${CLOTHSTOWN_DATABASE_NAME}" database.`);
+    }
+    return;
+  }
 
   const pendingConnection =
     mongooseGlobal.__clothestownMongooseConnectionPromise ??
     (mongooseGlobal.__clothestownMongooseConnectionPromise = (
       mongoose.connection.readyState === 2
         ? mongoose.connection.asPromise()
-        : mongoose.connect(MONGODB_URI)
+        : mongoose.connect(MONGODB_URI, { dbName: CLOTHSTOWN_DATABASE_NAME })
     )
       .then(() => undefined)
       .catch((error: unknown) => {
@@ -28,6 +35,9 @@ export async function connectDB() {
 
   try {
     await pendingConnection;
+    if (mongoose.connection.db?.databaseName !== CLOTHSTOWN_DATABASE_NAME) {
+      throw new Error(`MongoDB connection must use the "${CLOTHSTOWN_DATABASE_NAME}" database.`);
+    }
   } finally {
     if (mongooseGlobal.__clothestownMongooseConnectionPromise === pendingConnection) {
       mongooseGlobal.__clothestownMongooseConnectionPromise = undefined;

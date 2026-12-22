@@ -7,10 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "migrate:categories": "node --env-file-if-exists=.env scripts/migrate-categories.mjs",
-    "migrate:categories:dry-run": "node --env-file-if-exists=.env scripts/migrate-categories.mjs --dry-run",
-    "migrate:categories:repair": "node --env-file-if-exists=.env scripts/repair-stale-product-categories.mjs",
-    "products:preview-cleanup": "node --env-file-if-exists=.env scripts/preview-product-name-cleanup.mjs"
+    "migrate:categories": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate-categories.mjs",
+    "migrate:categories:dry-run": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate-categories.mjs --dry-run",
+    "migrate:categories:repair": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/repair-stale-product-categories.mjs",
+    "products:preview-cleanup": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/preview-product-name-cleanup.mjs"
   },
   "dependencies": {
     "axios": "^1.18.1",

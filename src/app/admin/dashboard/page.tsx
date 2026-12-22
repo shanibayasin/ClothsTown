@@ -38,11 +38,13 @@ interface OrderProduct {
 
 interface Order {
   _id: string;
-  customerName: string;
-  email: string;
-  phone: string;
-  city: string;
-  total: number;
+  customerName?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  total?: number;
+  totalAmount?: number;
   status: string;
   createdAt: string;
   products?: OrderProduct[];
@@ -614,7 +616,7 @@ export default function DashboardPage() {
                           #{order._id.slice(-6).toUpperCase()}
                         </p>
                         <p className="mt-0.5 text-[10px] text-neutral-500">
-                          Rs. {(order.total ?? 0).toLocaleString()}
+                          Rs. {(order.total ?? order.totalAmount ?? 0).toLocaleString()}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">

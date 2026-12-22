@@ -41,15 +41,15 @@ cd ClothsTown
 2. Install dependencies
 npm install
 3. Configure environment variables
-Create a local .env file in the project root. Add the exact variable names required by the source code and deployment configuration.
-# Examples/placeholders only — verify the actual names in your code:
-MONGODB_URI=
+Create a private `.env.local` file in the project root. Set `MONGODB_URI` to the existing Atlas connection string with `/clothestown` as its database path. Keep credentials out of source control.
+# Examples/placeholders only:
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>/clothestown
 # CLOUDINARY_CLOUD_NAME=
 # CLOUDINARY_API_KEY=
 # CLOUDINARY_API_SECRET=
 # AUTH_SECRET=
 # NEXT_PUBLIC_SITE_URL=http://localhost:3000
-Important: These are examples, not a verified list of required variables. Check existing environment-variable references and your deployment settings. Never commit .env files, passwords, API keys, database credentials, or session secrets.
+Important: Check the environment-variable references and deployment settings before adding other values. Never commit `.env` files, passwords, API keys, database credentials, or session secrets.
 4. Start the development server
 npm run dev
 Open http://localhost:3000. If port 3000 is busy, Next.js may use another port.

@@ -21,8 +21,22 @@ export async function GET(request: Request) {
     // ============================
     const totalProducts = await Product.countDocuments(getActiveProductFilter());
     const totalOrders = await Order.countDocuments();
-    const customers = await Order.distinct("email");
+    const customers = await Order.aggregate([
+      {
+        $group: {
+          _id: {
+            $cond: [
+              { $ne: [{ $ifNull: ["$email", ""] }, ""] },
+              { $toLower: "$email" },
+              { $ifNull: ["$phone", null] },
+            ],
+          },
+        },
+      },
+      { $match: { _id: { $nin: [null, ""] } } },
+    ]);
     const completedOrderFilter = { status: { $ne: "Cancelled" } };
+    const orderTotalExpression = { $ifNull: ["$total", "$totalAmount"] };
 
     // ============================
     // TOTAL REVENUE
@@ -32,7 +46,7 @@ export async function GET(request: Request) {
       {
         $group: {
           _id: null,
-          total: { $sum: "$total" },
+          total: { $sum: orderTotalExpression },
         },
       },
     ]);
@@ -51,7 +65,7 @@ export async function GET(request: Request) {
     });
 
     const todayRevenue = todayOrders.reduce(
-      (sum, order) => sum + (order.total || 0),
+      (sum, order) => sum + (order.total ?? order.totalAmount ?? 0),
       0
     );
     const todayOrderCount = todayOrders.length;
@@ -69,7 +83,7 @@ export async function GET(request: Request) {
     });
 
     const currentMonthRevenue = currentMonthOrders.reduce(
-      (sum, order) => sum + (order.total || 0),
+      (sum, order) => sum + (order.total ?? order.totalAmount ?? 0),
       0
     );
 
@@ -88,7 +102,7 @@ export async function GET(request: Request) {
     });
 
     const lastMonthRevenue = lastMonthOrders.reduce(
-      (sum, order) => sum + (order.total || 0),
+      (sum, order) => sum + (order.total ?? order.totalAmount ?? 0),
       0
     );
 
@@ -113,7 +127,7 @@ export async function GET(request: Request) {
       {
         $group: {
           _id: { month: { $month: "$createdAt" } },
-          revenue: { $sum: "$total" },
+          revenue: { $sum: orderTotalExpression },
           orders: { $sum: 1 },
         },
       },
@@ -137,7 +151,7 @@ export async function GET(request: Request) {
       {
         $group: {
           _id: { day: { $dayOfWeek: "$createdAt" } },
-          revenue: { $sum: "$total" },
+          revenue: { $sum: orderTotalExpression },
           orders: { $sum: 1 },
         },
       },
@@ -181,7 +195,7 @@ export async function GET(request: Request) {
               timezone: "Asia/Karachi",
             },
           },
-          revenue: { $sum: "$total" },
+          revenue: { $sum: orderTotalExpression },
           orders: { $sum: 1 },
         },
       },
@@ -205,7 +219,7 @@ export async function GET(request: Request) {
     const recentOrders = await Order.find()
       .sort({ createdAt: -1 })
       .limit(5)
-      .select("customerName email phone city total status createdAt products");
+      .select("customerName name email phone city total totalAmount status createdAt products cartItems");
 
     // ============================
     // LATEST PRODUCTS
@@ -255,15 +269,38 @@ export async function GET(request: Request) {
     // ============================
     const topSellingProducts = await Order.aggregate([
       { $match: completedOrderFilter },
-      { $unwind: "$products" },
+      {
+        $set: {
+          salesItems: {
+            $cond: [
+              { $gt: [{ $size: { $ifNull: ["$products", []] } }, 0] },
+              "$products",
+              {
+                $map: {
+                  input: { $ifNull: ["$cartItems", []] },
+                  as: "item",
+                  in: {
+                    productId: { $toString: "$$item._id" },
+                    name: "$$item.name",
+                    image: "",
+                    quantity: "$$item.quantity",
+                    price: "$$item.price",
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+      { $unwind: "$salesItems" },
       {
         $group: {
-          _id: "$products.productId",
-          name: { $first: "$products.name" },
-          image: { $first: "$products.image" },
-          totalSold: { $sum: "$products.quantity" },
+          _id: "$salesItems.productId",
+          name: { $first: "$salesItems.name" },
+          image: { $first: "$salesItems.image" },
+          totalSold: { $sum: "$salesItems.quantity" },
           revenue: {
-            $sum: { $multiply: ["$products.quantity", "$products.price"] },
+            $sum: { $multiply: ["$salesItems.quantity", "$salesItems.price"] },
           },
         },
       },
@@ -278,11 +315,11 @@ export async function GET(request: Request) {
       ...recentOrders.map((order) => ({
         _id: order._id,
         type: "order",
-        customerName: order.customerName,
-        title: `New order from ${order.customerName}`,
-        description: `Rs. ${order.total}`,
+        customerName: order.customerName || order.name || "Customer",
+        title: `New order from ${order.customerName || order.name || "customer"}`,
+        description: `Rs. ${order.total ?? order.totalAmount ?? 0}`,
         status: order.status,
-        total: order.total,
+        total: order.total ?? order.totalAmount ?? 0,
         createdAt: order.createdAt,
       })),
       ...latestProducts.map((product) => ({

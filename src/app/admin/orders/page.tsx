@@ -5,11 +5,13 @@ import Link from "next/link";
 
 interface Order {
   _id: string;
-  customerName: string;
-  email: string;
-  phone: string;
-  city: string;
-  total: number;
+  customerName?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  total?: number;
+  totalAmount?: number;
   status: string;
   createdAt: string;
 }
@@ -199,25 +201,25 @@ export default function OrdersPage() {
                   <td className="p-4">
 
                     <div className="font-semibold">
-                      {order.customerName}
+                      {order.customerName || order.name || "—"}
                     </div>
 
                     <div className="text-sm text-gray-500">
-                      {order.email}
+                      {order.email || "—"}
                     </div>
 
                   </td>
 
                   <td className="p-4">
-                    {order.phone}
+                    {order.phone || "—"}
                   </td>
 
                   <td className="p-4">
-                    {order.city}
+                    {order.city || "—"}
                   </td>
 
                   <td className="p-4 font-semibold">
-                    Rs. {order.total}
+                    Rs. {order.total ?? order.totalAmount ?? "—"}
                   </td>
 
                   <td className="p-4">

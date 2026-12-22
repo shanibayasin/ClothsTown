@@ -36,7 +36,8 @@ export async function GET(request: Request) {
     return NextResponse.json(categories, {
       headers: { "Cache-Control": "no-store" },
     });
-  } catch {
+  } catch (error) {
+    console.error("GET /api/categories failed:", error);
     return NextResponse.json(
       { message: "Failed to fetch categories" },
       { status: 500 }

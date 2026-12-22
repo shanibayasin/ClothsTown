@@ -1,6 +1,7 @@
 import ProductImage from "@/app/components/product/ProductImage";
 import { connectDB } from "@/lib/mongodb";
-import Order from "@/models/Order";
+import Order, { type LegacyOrderCartItem } from "@/models/Order";
+import PrintInvoiceButton from "../PrintInvoiceButton";
 
 interface Props {
   params: Promise<{
@@ -33,6 +34,20 @@ export default async function OrderDetails({
       </div>
     );
   }
+
+  const currentProducts = Array.isArray(order.products) ? order.products : [];
+  const products: OrderProductView[] = currentProducts.length
+    ? currentProducts
+    : (order.cartItems ?? []).map((item: LegacyOrderCartItem) => ({
+        image: "",
+        name: item.name ?? "",
+        size: "",
+        color: "",
+        quantity: item.quantity ?? 0,
+        price: item.price ?? 0,
+      }));
+  const customerName = order.customerName || order.name || "—";
+  const total = order.total ?? order.totalAmount;
 
   return (
     <section className="mx-auto max-w-7xl p-8">
@@ -86,7 +101,7 @@ export default async function OrderDetails({
             </p>
 
             <h3 className="font-semibold">
-              {order.customerName}
+              {customerName}
             </h3>
           </div>
 
@@ -96,7 +111,7 @@ export default async function OrderDetails({
             </p>
 
             <h3 className="font-semibold">
-              {order.email}
+              {order.email || "—"}
             </h3>
           </div>
 
@@ -106,7 +121,7 @@ export default async function OrderDetails({
             </p>
 
             <h3 className="font-semibold">
-              {order.phone}
+              {order.phone || "—"}
             </h3>
           </div>
 
@@ -116,7 +131,7 @@ export default async function OrderDetails({
             </p>
 
             <h3 className="font-semibold">
-              {[order.city, order.postalCode].filter(Boolean).join(" ")}
+              {[order.city, order.postalCode].filter(Boolean).join(" ") || "—"}
             </h3>
           </div>
 
@@ -126,7 +141,7 @@ export default async function OrderDetails({
             </p>
 
             <h3 className="font-semibold">
-              {order.address}
+              {order.address || "—"}
             </h3>
           </div>
 
@@ -144,7 +159,7 @@ export default async function OrderDetails({
 
         <div className="space-y-6">
 
-          {order.products.map((product: OrderProductView, index: number) => (
+          {products.map((product, index) => (
 
             <div
               key={index}
@@ -152,14 +167,18 @@ export default async function OrderDetails({
             >
 
               <div className="relative h-32 w-28 overflow-hidden rounded-lg">
-
-                <ProductImage
-                  src={product.image}
-                  alt={product.name}
-                  fill
-                  className="object-cover"
-                />
-
+                {product.image ? (
+                  <ProductImage
+                    src={product.image}
+                    alt={product.name}
+                    fill
+                    className="object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full items-center justify-center bg-neutral-100 text-xs text-neutral-500">
+                    No image
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-1 justify-between">
@@ -171,11 +190,11 @@ export default async function OrderDetails({
                   </h3>
 
                   <p className="mt-2 text-gray-500">
-                    Size : {product.size}
+                    Size : {product.size || "—"}
                   </p>
 
                   <p className="text-gray-500">
-                    Color : {product.color}
+                    Color : {product.color || "—"}
                   </p>
 
                   <p className="text-gray-500">
@@ -223,7 +242,7 @@ export default async function OrderDetails({
           <span>Payment Method</span>
 
           <span>
-            {order.paymentMethod}
+            {order.paymentMethod || "—"}
           </span>
 
         </div>
@@ -243,17 +262,12 @@ export default async function OrderDetails({
           <span>Grand Total</span>
 
           <span className="text-[var(--brand-primary)]">
-            Rs. {order.total}
+            Rs. {total ?? "—"}
           </span>
 
         </div>
 
-        <button
-          onClick={() => window.print()}
-          className="mt-6 rounded-xl bg-[var(--brand-primary)] px-8 py-3 text-white"
-        >
-          Print Invoice
-        </button>
+        <PrintInvoiceButton />
 
       </div>
 

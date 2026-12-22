@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
-          folder: "velorae",
+          folder: "clothstown/products",
         },
         (error, result) => {
           if (error) {
