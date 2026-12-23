@@ -19,6 +19,8 @@ type Product = {
   status: boolean;
 };
 
+const RETRY_DELAYS_MS = [500, 1000];
+
 export default function NewArrivals() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,8 +28,13 @@ export default function NewArrivals() {
   useEffect(() => {
     async function loadProducts() {
       try {
-        const res = await fetch("/api/products?newArrival=true&limit=8", { cache: "no-store" });
-        if (!res.ok) throw new Error(`New arrivals request failed (${res.status}).`);
+        let res: Response | undefined;
+        for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+          res = await fetch("/api/products?newArrival=true&limit=8", { cache: "no-store" });
+          if (res.ok || res.status < 500 || attempt === RETRY_DELAYS_MS.length) break;
+          await new Promise((resolve) => window.setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+        }
+        if (!res?.ok) throw new Error(`New arrivals request failed (${res?.status ?? "unknown"}).`);
         const data = await readJsonResponse<Product[] | { products: Product[] }>(res, []);
         const productsData = Array.isArray(data) ? data : data.products ?? [];
         setProducts(productsData.slice(0, 8));

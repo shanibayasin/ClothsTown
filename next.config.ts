@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
+  distDir: process.env.CLOTHSTOWN_DIST_DIR ?? ".next",
   async redirects() {
     return [
       { source: "/shop/men/footwear", destination: "/shop/accessories/footwear", statusCode: 301 },
